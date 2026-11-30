@@ -1,1 +1,396 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Агент с RAG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #fff;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 700px;
+            background: rgba(20, 20, 35, 0.95);
+            border: 1px solid #4a90e2;
+            border-radius: 20px;
+            box-shadow: 0 0 40px rgba(74, 144, 226, 0.3);
+            overflow: hidden;
+        }
+        .app-header {
+            background: linear-gradient(90deg, #4a90e2, #357abd);
+            padding: 20px;
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
 
+        /* Табы */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #4a90e2;
+        }
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            background: rgba(10, 10, 20, 0.8);
+            color: #888;
+            transition: all 0.3s;
+            border: none;
+            font-size: 1em;
+        }
+        .tab.active {
+            background: #4a90e2;
+            color: white;
+        }
+        .tab:hover:not(.active) { background: rgba(74, 144, 226, 0.2); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Чат */
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+        .message.user {
+            align-self: flex-end;
+            background: #4a90e2;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        .message.bot {
+            align-self: flex-start;
+            background: #2a2a3e;
+            color: #e0e0e0;
+            border: 1px solid #4a90e2;
+            border-bottom-left-radius: 5px;
+        }
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #4a90e2;
+            gap: 10px;
+            background: rgba(10, 10, 20, 0.8);
+        }
+        #messageInput {
+            flex: 1;
+            padding: 12px 16px;
+            background: #1a1a2e;
+            border: 1px solid #4a90e2;
+            border-radius: 25px;
+            color: white;
+            font-size: 1em;
+            outline: none;
+        }
+        #messageInput:focus { border-color: #6ab0ff; }
+        .btn {
+            padding: 12px 24px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+        }
+        .btn:hover { background: #357abd; }
+        .btn:disabled { background: #555; cursor: not-allowed; }
+
+        /* Форма загрузки */
+        .upload-section {
+            padding: 30px;
+            text-align: center;
+        }
+        .drop-zone {
+            border: 2px dashed #4a90e2;
+            border-radius: 15px;
+            padding: 40px 20px;
+            background: rgba(10, 10, 20, 0.5);
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            background: rgba(74, 144, 226, 0.15);
+            border-color: #6ab0ff;
+        }
+        .drop-zone p {
+            color: #aaa;
+            margin: 8px 0;
+        }
+        .drop-zone .icon { font-size: 3em; margin-bottom: 10px; }
+        .file-info {
+            background: #1a1a2e;
+            padding: 12px;
+            border-radius: 10px;
+            margin: 15px 0;
+            color: #6ab0ff;
+            display: none;
+        }
+        .file-info.show { display: block; }
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            display: none;
+        }
+        .status.show { display: block; }
+        .status.success { background: rgba(76, 175, 80, 0.2); color: #4caf50; border: 1px solid #4caf50; }
+        .status.error { background: rgba(244, 67, 54, 0.2); color: #f44336; border: 1px solid #f44336; }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #4a90e2;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #fileInput { display: none; }
+
+        .session-info {
+            text-align: center;
+            font-size: 0.75em;
+            color: #666;
+            padding: 8px;
+            background: rgba(10, 10, 20, 0.5);
+            border-top: 1px solid #4a90e2;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="app-header">🤖 AI-Агент с RAG</div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="chat">💬 Чат</button>
+            <button class="tab" data-tab="upload">📤 Загрузить документ</button>
+        </div>
+
+        <!-- Вкладка Чат -->
+        <div class="tab-content active" id="chat-tab">
+            <div class="chat-messages" id="chatMessages">
+                <div class="message bot">Привет! Я — AI-агент с доступом к базе знаний. Задайте вопрос по документации.</div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="messageInput" placeholder="Введите сообщение..." autocomplete="off">
+                <button class="btn" id="sendButton">Отправить</button>
+            </div>
+        </div>
+
+        <!-- Вкладка Загрузка -->
+        <div class="tab-content" id="upload-tab">
+            <div class="upload-section">
+                <div class="drop-zone" id="dropZone">
+                    <div class="icon">📄</div>
+                    <p><strong>Перетащите PDF или TXT сюда</strong></p>
+                    <p>или нажмите, чтобы выбрать файл</p>
+                    <p style="font-size: 0.85em; color: #666;">Максимум 10 МБ</p>
+                </div>
+                <input type="file" id="fileInput" accept=".pdf,.txt">
+
+                <div class="file-info" id="fileInfo"></div>
+
+                <button class="btn" id="uploadButton" disabled>Загрузить в базу знаний</button>
+
+                <div class="status" id="status"></div>
+            </div>
+        </div>
+
+        <div class="session-info" id="sessionInfo"></div>
+    </div>
+
+    <script>
+        const CHAT_URL = '/webhook/chat';
+        const UPLOAD_URL = '/webhook/upload';
+        const MAX_SIZE = 10 * 1024 * 1024; // 10 МБ
+
+        // ===== ГЕНЕРАЦИЯ sessionId =====
+        let sessionId = localStorage.getItem('chat_session_id');
+        if (!sessionId) {
+            sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem('chat_session_id', sessionId);
+        }
+        document.getElementById('sessionInfo').textContent = 'Сессия: ' + sessionId.slice(0, 20) + '...';
+
+        // ===== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК =====
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+
+        // ===== ЧАТ =====
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+
+        function addMessage(text, isUser) {
+            const div = document.createElement('div');
+            div.className = `message ${isUser ? 'user' : 'bot'}`;
+            div.textContent = text;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showLoading() {
+            const div = document.createElement('div');
+            div.className = 'message bot';
+            div.id = 'loading';
+            div.innerHTML = '<div class="loading"></div>';
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        function removeLoading() {
+            const el = document.getElementById('loading');
+            if (el) el.remove();
+        }
+
+        async function sendMessage() {
+            const msg = messageInput.value.trim();
+            if (!msg) return;
+            addMessage(msg, true);
+            messageInput.value = '';
+            sendButton.disabled = true;
+            showLoading();
+
+            try {
+                const resp = await fetch(CHAT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chatInput: msg,
+                        sessionId: sessionId
+                    })
+                });
+                removeLoading();
+                if (resp.ok) {
+                    const data = await resp.json();
+                    const botText = data.output || data.text || data.message || JSON.stringify(data);
+                    addMessage(botText, false);
+                } else {
+                    const errText = await resp.text();
+                    addMessage(`Ошибка сервера: ${resp.status}`, false);
+                    console.error('Server error:', errText);
+                }
+            } catch (err) {
+                removeLoading();
+                addMessage(`Ошибка соединения: ${err.message}`, false);
+            } finally {
+                sendButton.disabled = false;
+                messageInput.focus();
+            }
+        }
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+
+        // ===== ЗАГРУЗКА ФАЙЛА =====
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const uploadButton = document.getElementById('uploadButton');
+        const status = document.getElementById('status');
+        let selectedFile = null;
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', e => {
+            if (e.target.files.length) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            status.className = 'status';
+            status.classList.remove('show');
+
+            if (!file.name.match(/\.(pdf|txt)$/i)) {
+                showStatus('error', '❌ Только PDF и TXT файлы');
+                return;
+            }
+            if (file.size > MAX_SIZE) {
+                showStatus('error', `❌ Файл слишком большой (макс. 10 МБ, у вас ${(file.size/1024/1024).toFixed(1)} МБ)`);
+                return;
+            }
+            selectedFile = file;
+            fileInfo.textContent = `📎 ${file.name} (${(file.size/1024).toFixed(0)} КБ)`;
+            fileInfo.classList.add('show');
+            uploadButton.disabled = false;
+        }
+
+        function showStatus(type, text) {
+            status.className = `status show ${type}`;
+            status.textContent = text;
+        }
+
+        uploadButton.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            uploadButton.disabled = true;
+            uploadButton.innerHTML = '<span class="loading"></span> Загрузка...';
+            showStatus('', '');
+
+            const formData = new FormData();
+            formData.append('data', selectedFile);
+
+            try {
+                const resp = await fetch(UPLOAD_URL, { method: 'POST', body: formData });
+                const raw = await resp.text();
+                
+                // Проверяем, не HTML ли это (ошибка Nginx)
+                const isHtml = raw.trim().startsWith('<');
+                
+                if (resp.ok && !isHtml) {
+                    let data = null;
+                    try { data = JSON.parse(raw); } catch (e) {}
+                    const msg = (data && data.message) ? data.message : '✅ Документ загружен';
+                    showStatus('success', msg);
+                    selectedFile = null;
+                    fileInput.value = '';
+                    fileInfo.classList.remove('show');
+                } else if (resp.status === 504 || isHtml) {
+                    showStatus('error', '⏳ Превышено время ожидания. Данные обрабатываются на сервере. Попробуйте через 2-3 минуты.');
+                } else {
+                    showStatus('error', `❌ Ошибка ${resp.status}: ${raw.slice(0, 100)}`);
+                }
+            } catch (err) {
+                showStatus('error', `❌ Ошибка соединения: ${err.message}`);
+            } finally {
+                uploadButton.disabled = false;
+                uploadButton.textContent = 'Загрузить в базу знаний';
+            }
+        });
+    </script>
+</body>
+</html>
