@@ -1,5 +1,5 @@
 {
-  "name": "Простой чат",
+  "name": "0 - chat",
   "nodes": [
     {
       "parameters": {
@@ -8,48 +8,51 @@
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.5,
       "position": [
-        -304,
-        -80
+        -1072,
+        -64
       ],
-      "id": "99c50fd4-1e0e-4b47-b7cc-b14373a0bc42",
+      "id": "ca9ca0d5-6b5f-44cd-ab44-f6b196de74cb",
       "name": "When chat message received",
-      "webhookId": "1959cf54-f285-4ac3-9d88-1ef17dd2143c"
+      "webhookId": "c57b1b0f-9727-4b90-a4c8-df5da5e10111"
     },
     {
       "parameters": {
+        "promptType": "define",
+        "text": "=Ты - русскоязычный чат-бот. Отвечай на вопросы не более 300 знаков. Вопрос: {{ $json.chatInput }}",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        -80,
-        -80
+        -576,
+        -64
       ],
-      "id": "c672b092-d4f7-4c67-8e91-49872c290c54",
+      "id": "cdfeda31-4ea9-448b-8ad3-4690c356d79e",
       "name": "AI Agent"
     },
     {
       "parameters": {
         "model": {
           "__rl": true,
-          "value": "free-ai",
-          "mode": "list",
-          "cachedResultName": "free-ai"
+          "value": "=free-ai",
+          "mode": "id"
         },
         "responsesApiEnabled": false,
-        "options": {}
+        "options": {
+          "temperature": 0.4
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -128,
-        144
+        -768,
+        128
       ],
-      "id": "f55fc737-503f-4648-ab40-d26cc2ee308b",
+      "id": "da27ceac-5f34-450a-b1ad-83afc516b41c",
       "name": "OpenAI Chat Model",
       "credentials": {
         "openAiApi": {
-          "id": "z13JgRrZ6nLmufNq",
+          "id": "50VZNxEaFkEg2Acu",
           "name": "OpenAI account"
         }
       }
@@ -59,10 +62,10 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.4,
       "position": [
-        16,
-        144
+        -512,
+        128
       ],
-      "id": "9afbbc66-fbe8-4178-9d48-be0e82e8ce93",
+      "id": "b7d07e31-13af-4140-9335-f77750f31c83",
       "name": "Simple Memory"
     }
   ],
@@ -102,18 +105,17 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "7bb98ee8-fb60-4757-90ba-5567464df470",
+  "versionId": "018d0f80-c8cd-4030-a2c6-e7075055ad8f",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "264a66c588a2cf07298fa84918a0caf0610a26f08e10fab936e43e80bb44afab"
+    "instanceId": "acccc33ad92e2bc99d803233b34df66b835ada6956f9cd0f084224ba07277acf"
   },
   "nodeGroups": [],
-  "id": "PE59hhUZtESR9Ib1",
+  "id": "jGauKyZjaLKHo8BA",
   "tags": []
 }
-
