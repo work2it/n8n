@@ -1,0 +1,26 @@
+# Данные Qdrant
+qdrant/qdrant_storage/
+
+# Данные n8n (workflows, пользователи, ключи)
+.n8n/
+
+# Модели Ollama
+ollama/models/
+
+# Node-модули и кэш
+node_modules/
+npm-debug.log
+
+# Временные файлы и артефакты сборки
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# Windows-метки безопасности (те самые Zone.Identifier)
+*:*Zone.Identifier
+
+# Локальные .env с секретами (если есть)
+.env
+.env.local
+*.env
