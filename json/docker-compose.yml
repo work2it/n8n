@@ -1,0 +1,16 @@
+services:
+  files:
+    image: nginx:alpine
+    ports:
+      - "8081:80"
+    volumes:
+      - ./data:/srv/files:ro
+      - ./default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - shared_net
+
+networks:
+  shared_net:
+    external: true
+    name: shared_net
+    driver: bridge
