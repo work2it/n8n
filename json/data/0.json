@@ -1,1 +1,119 @@
+{
+  "name": "Простой чат",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -304,
+        -80
+      ],
+      "id": "99c50fd4-1e0e-4b47-b7cc-b14373a0bc42",
+      "name": "When chat message received",
+      "webhookId": "1959cf54-f285-4ac3-9d88-1ef17dd2143c"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -80,
+        -80
+      ],
+      "id": "c672b092-d4f7-4c67-8e91-49872c290c54",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "free-ai",
+          "mode": "list",
+          "cachedResultName": "free-ai"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -128,
+        144
+      ],
+      "id": "f55fc737-503f-4648-ab40-d26cc2ee308b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "z13JgRrZ6nLmufNq",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        16,
+        144
+      ],
+      "id": "9afbbc66-fbe8-4178-9d48-be0e82e8ce93",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7bb98ee8-fb60-4757-90ba-5567464df470",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "264a66c588a2cf07298fa84918a0caf0610a26f08e10fab936e43e80bb44afab"
+  },
+  "nodeGroups": [],
+  "id": "PE59hhUZtESR9Ib1",
+  "tags": []
+}
 
