@@ -15,5 +15,6 @@ services:
 # ВАЖНО: сеть объявляем как external — она создана compose-файлом n8n
 networks:
   shared_net:
+    external: true
     name: shared_net
     driver: bridge
