@@ -1,0 +1,20 @@
+services:
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8082/
+      - SEARXNG_SECRET_KEY=${SEARXNG_SECRET_KEY}
+    networks:
+      - shared_net
+    ports:
+      - "8082:8080"
+    volumes:
+      - ./settings:/etc/searxng:rw
+
+networks:
+  shared_net:
+    external: true
+    name: shared_net
+
