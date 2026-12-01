@@ -1,0 +1,132 @@
+{
+  "name": "SearXNG Search Test",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "29a5fbe8-ccb5-42d2-9e98-680e41b14fb2",
+      "name": "При клике",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1b2c3d4-0002-4000-8000-000000000002",
+              "name": "query",
+              "value": "новости искусственный интеллект",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0823f7c-9087-4012-b8ba-7643a0431fea",
+      "name": "Поисковый запрос",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://searxng:8080/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.query }}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "language",
+              "value": "ru"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6fe822b3-478a-451b-bb69-948836b5b44d",
+      "name": "Поиск SearXNG",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== НАСТРОЙКИ =====\nconst MAX_RESULTS = 10;            // максимум статей (после фильтрации)\nconst CONTENT_MAX_LEN = 500;       // макс. длина content, 0 = не обрезать\nconst ALLOWED_DOMAINS = [];        // белый список доменов ([] = без фильтрации)\nconst BLOCKED_DOMAINS = [];        // чёрный список (приоритет над белым)\nconst DEDUPLICATE = true;          // убрать дубли по URL\n\n// ===== КОД =====\nfunction getDomain(url) {\n  try {\n    return new URL(url).hostname.replace(/^www\\./, '');\n  } catch (e) {\n    return null;\n  }\n}\n\nfunction matchesDomain(domain, list) {\n  return list.some(d => domain === d || domain.endsWith('.' + d));\n}\n\nconst out = [];\nconst seenUrls = new Set();\n\nfor (const item of $input.all()) {\n  const data = item.json;\n  const rawResults = data.results || {};\n\n  // results приходит как объект { движок: [результаты] }\n  // но поддержим и плоский массив — на случай другого формата ответа\n  let groups;\n  if (Array.isArray(rawResults)) {\n    groups = [['', rawResults]];\n  } else {\n    groups = Object.entries(rawResults);\n  }\n\n  for (const [engine, list] of groups) {\n    const engineResults = Array.isArray(list) ? list : [];\n\n    for (const r of engineResults) {\n      const url = r.url || null;\n\n      if (DEDUPLICATE && url) {\n        if (seenUrls.has(url)) continue;\n        seenUrls.add(url);\n      }\n\n      if (ALLOWED_DOMAINS.length > 0 || BLOCKED_DOMAINS.length > 0) {\n        const domain = getDomain(url);\n        if (!domain) continue;\n        if (BLOCKED_DOMAINS.length > 0 && matchesDomain(domain, BLOCKED_DOMAINS)) continue;\n        if (ALLOWED_DOMAINS.length > 0 && !matchesDomain(domain, ALLOWED_DOMAINS)) continue;\n      }\n\n      let content = r.content || null;\n      if (CONTENT_MAX_LEN > 0 && content && content.length > CONTENT_MAX_LEN) {\n        content = content.slice(0, CONTENT_MAX_LEN).trim() + '…';\n      }\n\n      out.push({\n        json: {\n          title: r.title || null,\n          url: url,\n          content: content,\n          engine: engine || null,\n          query: data.query || null,\n        },\n      });\n\n      if (MAX_RESULTS > 0 && out.length >= MAX_RESULTS) break;\n    }\n\n    if (MAX_RESULTS > 0 && out.length >= MAX_RESULTS) break;\n  }\n}\n\nif (out.length === 0) {\n  out.push({ json: { title: null, url: null, content: 'Нет результатов после фильтрации', query: data_query_stub() } });\n}\n\nreturn out;\n\nfunction data_query_stub() {\n  return '';\n}\n"
+      },
+      "id": "6effe79b-b222-477c-afd4-bda65c6fc665",
+      "name": "Разбор результатов",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        1472
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "При клике": {
+      "main": [
+        [
+          {
+            "node": "Поисковый запрос",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Поисковый запрос": {
+      "main": [
+        [
+          {
+            "node": "Поиск SearXNG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Поиск SearXNG": {
+      "main": [
+        [
+          {
+            "node": "Разбор результатов",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5594b951-7266-40e1-97dc-d7231d97bff5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "264a66c588a2cf07298fa84918a0caf0610a26f08e10fab936e43e80bb44afab"
+  },
+  "nodeGroups": [],
+  "id": "PE59hhUZtESR9Ib1",
+  "tags": []
+}
