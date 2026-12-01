@@ -1,0 +1,14 @@
+use_default_settings: true
+
+server:
+  secret_key: "change_me"   # при старте перезапишется из окружения, если задан SEARXNG_SECRET_KEY
+  limiter: true
+  image_proxy: true
+
+search:
+  safe_search: 0
+  autocomplete: "duckduckgo"
+  formats:
+    - html
+    - json
+
